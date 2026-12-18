@@ -11,7 +11,10 @@ h1{font:700 1.9rem var(--font-display);letter-spacing:.01em;margin:16px 0 4px}
 .back{display:inline-block;margin-top:14px;font-size:.95rem;color:var(--accent)}
 .lede{color:var(--muted);margin:0 0 18px}
 details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 16px}
-summary{cursor:pointer;font:600 1.15rem var(--font-display);letter-spacing:.02em;padding:14px 0;list-style-position:outside}
+summary{cursor:pointer;font:600 1.15rem var(--font-display);letter-spacing:.02em;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 1.6rem/1 var(--font-body);color:var(--accent);flex:none}
+details[open] summary::after{content:"\2212"}
 summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
 details p,details ul{margin:0 0 12px}details ul{padding-left:20px}
