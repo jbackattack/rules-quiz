@@ -105,6 +105,23 @@ body:not([data-view="prog"]) #progview{display:none}
 .score.sticky b{font-size:1.15rem}
 .score.sticky .bar{flex:1;min-width:30px;margin:0}
 .score.sticky>span{white-space:nowrap}
+
+html,body{height:100%}
+body{margin:0;padding:0 16px;overflow:hidden}
+.wrap{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.top{flex:none;padding-block:8px 0}
+.top h1{font-size:1.2rem;margin:0 0 6px}
+.views{margin-bottom:6px;align-items:center}
+.views .vbtn{padding:5px 10px;font-size:.85rem}
+.menu{margin:0 0 6px;font-size:.9rem}
+.menu summary{cursor:pointer;color:var(--accent);font-weight:600;padding:2px 0}
+.menu[open]{max-height:38dvh;overflow:auto}
+.score.sticky{position:static;flex:none;margin-bottom:0;padding:6px 0}
+#list{flex:1;min-height:0;display:flex;flex-direction:column}
+#list>.card{flex:1;min-height:0;overflow:auto;margin-top:8px;padding:14px}
+.opt{padding:9px 12px}
+.pgnav{flex:none;margin:8px 0 12px}
+#progview{flex:1;min-height:0;overflow:auto;padding-bottom:24px}
 body.locked .wrap{display:none}
 body.single #tabs{display:none}
 .gate[hidden]{display:none}
@@ -152,9 +169,10 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
 <div class="wrap">
   <div class="top">
     <h1>Umpire Rule Quiz</h1>
-    <div class="acct" id="acct"><span id="acctmsg">Checking sign-in…</span></div>
-    <div class="views"><button class="vbtn" id="vquiz" type="button" aria-pressed="true">Quiz</button><button class="vbtn" id="vprog" type="button" aria-pressed="false">My progress</button></div>
+    <div class="views" id="viewsrow"><button class="vbtn" id="vquiz" type="button" aria-pressed="true">Quiz</button><button class="vbtn" id="vprog" type="button" aria-pressed="false">My progress</button></div>
     <div class="tabs" id="tabs"></div>
+    <details class="menu"><summary>Options</summary>
+    <div class="acct" id="acct"><span id="acctmsg">Checking sign-in…</span></div>
     <div class="ctl">
       <button class="btn pri" id="newtest" type="button">New test</button>
       <button class="btn" id="retake" type="button">Retake same questions</button>
@@ -162,6 +180,7 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
       <label>Length <select id="len"><option value="20">20</option><option value="40">40</option><option value="60" selected>60</option><option value="100">100</option></select></label>
     </div>
     <div class="stats" id="stats"></div>
+    </details>
   </div>
     <div class="score sticky"><span><b id="correct">0</b> correct of <b id="answered">0</b> answered</span><div class="bar"><i id="fill"></i></div><span id="total"></span></div>
   <div id="progview"></div>
