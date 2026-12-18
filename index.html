@@ -87,6 +87,20 @@ body:not([data-view="prog"]) #progview{display:none}
 .ma{color:var(--ok-fg);font-size:.9rem;margin-top:2px}.ma em{color:var(--muted)}
 .pa{margin:6px 0 24px}
 
+
+.top{position:static;border-bottom:0;padding-block:12px 4px}
+.top h1{font-size:1.45rem;margin:0 0 6px}
+.acct{margin:0 0 8px}
+.views{flex-wrap:wrap;margin-bottom:8px}
+.ctl{gap:8px;margin-bottom:6px}
+.stats{font-size:.82rem;margin-bottom:6px}
+.ctl .btn{padding:6px 12px;font-size:.9rem}
+.ctl label{font-size:.9rem}
+.acct{font-size:.78rem}
+.score.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px;gap:10px;flex-wrap:nowrap;font-size:.95rem}
+.score.sticky b{font-size:1.15rem}
+.score.sticky .bar{flex:1;min-width:30px;margin:0}
+.score.sticky>span{white-space:nowrap}
 body.locked .wrap{display:none}
 body.single #tabs{display:none}
 .gate[hidden]{display:none}
@@ -119,7 +133,7 @@ body.single #tabs{display:none}
 var HASH="b9d01f661c359c1c5b79788f80ddefb64f784b1a3b74951d9620d4993e751f25", sport=null, $=function(i){return document.getElementById(i)};
 document.body.classList.add("locked");
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
-function open(sp){ window.ONLY=sp; $("gate").hidden=true; document.body.classList.remove("locked"); document.body.classList.add("single"); var v=document.querySelector(".views"); if(v&&!$("vchg")){ var c=document.createElement("button"); c.id="vchg"; c.type="button"; c.className="vbtn"; c.textContent="Change sport"; c.onclick=function(){ location.reload(); }; v.appendChild(c); } var n=0,t=setInterval(function(){ var tabs=document.querySelectorAll("#tabs .tab"); for(var i=0;i<tabs.length;i++){ if(tabs[i].textContent.toLowerCase()===sp){ if(tabs[i].getAttribute("aria-pressed")!=="true") tabs[i].click(); clearInterval(t); return; } } if(++n>50) clearInterval(t); },100); }
+function open(sp){ window.ONLY=sp; var h=document.querySelector(".top h1"); if(h) h.textContent=(sp==="baseball"?"Baseball":"Softball")+" quiz"; $("gate").hidden=true; document.body.classList.remove("locked"); document.body.classList.add("single"); var v=document.querySelector(".views"); if(v&&!$("vchg")){ var c=document.createElement("button"); c.id="vchg"; c.type="button"; c.className="vbtn"; c.textContent="Change sport"; c.onclick=function(){ location.reload(); }; v.appendChild(c); } var n=0,t=setInterval(function(){ var tabs=document.querySelectorAll("#tabs .tab"); for(var i=0;i<tabs.length;i++){ if(tabs[i].textContent.toLowerCase()===sp){ if(tabs[i].getAttribute("aria-pressed")!=="true") tabs[i].click(); clearInterval(t); return; } } if(++n>50) clearInterval(t); },100); }
 document.querySelectorAll("#gpick .big").forEach(function(b){ b.onclick=function(){ sport=b.dataset.sport; var ok=false; try{ ok=sessionStorage.getItem("umpire-unlocked")==="1"; }catch(e){} if(ok){ open(sport); return; } $("gpick").hidden=true; $("gpw").hidden=false; $("gwho").textContent=(sport==="baseball"?"Baseball":"Softball")+" quiz. Enter the password."; $("gpass").focus(); }; });
 $("gback").onclick=function(){ $("gpw").hidden=true; $("gpick").hidden=false; $("gerr").textContent=""; $("gpass").value=""; };
 $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().toLowerCase()).then(function(h){ if(h===HASH){ try{ sessionStorage.setItem("umpire-unlocked","1"); }catch(e){} open(sport); } else { $("gerr").textContent="Wrong password. Try again."; $("gpass").select(); } }); };
@@ -131,7 +145,6 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
     <div class="acct" id="acct"><span id="acctmsg">Checking sign-in…</span></div>
     <div class="views"><button class="vbtn" id="vquiz" type="button" aria-pressed="true">Quiz</button><button class="vbtn" id="vprog" type="button" aria-pressed="false">My progress</button></div>
     <div class="tabs" id="tabs"></div>
-    <div class="score"><span><b id="correct">0</b> correct of <b id="answered">0</b> answered</span><div class="bar"><i id="fill"></i></div><span id="total"></span></div>
     <div class="ctl">
       <button class="btn pri" id="newtest" type="button">New test</button>
       <button class="btn" id="retake" type="button">Retake same questions</button>
@@ -140,6 +153,7 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
     </div>
     <div class="stats" id="stats"></div>
   </div>
+    <div class="score sticky"><span><b id="correct">0</b> correct of <b id="answered">0</b> answered</span><div class="bar"><i id="fill"></i></div><span id="total"></span></div>
   <div id="progview"></div>
   <div id="list"></div>
   <div id="done"></div>
