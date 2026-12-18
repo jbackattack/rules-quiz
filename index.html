@@ -88,6 +88,7 @@ body:not([data-view="prog"]) #progview{display:none}
 .pa{margin:6px 0 24px}
 
 body.locked .wrap{display:none}
+body.single #tabs{display:none}
 .gate[hidden]{display:none}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .gate .box{width:100%;max-width:420px;text-align:center}
@@ -118,7 +119,7 @@ body.locked .wrap{display:none}
 var HASH="b9d01f661c359c1c5b79788f80ddefb64f784b1a3b74951d9620d4993e751f25", sport=null, $=function(i){return document.getElementById(i)};
 document.body.classList.add("locked");
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
-function open(sp){ $("gate").hidden=true; document.body.classList.remove("locked"); var n=0,t=setInterval(function(){ var tabs=document.querySelectorAll("#tabs .tab"); for(var i=0;i<tabs.length;i++){ if(tabs[i].textContent.toLowerCase()===sp){ if(tabs[i].getAttribute("aria-pressed")!=="true") tabs[i].click(); clearInterval(t); return; } } if(++n>50) clearInterval(t); },100); }
+function open(sp){ window.ONLY=sp; $("gate").hidden=true; document.body.classList.remove("locked"); document.body.classList.add("single"); var v=document.querySelector(".views"); if(v&&!$("vchg")){ var c=document.createElement("button"); c.id="vchg"; c.type="button"; c.className="vbtn"; c.textContent="Change sport"; c.onclick=function(){ location.reload(); }; v.appendChild(c); } var n=0,t=setInterval(function(){ var tabs=document.querySelectorAll("#tabs .tab"); for(var i=0;i<tabs.length;i++){ if(tabs[i].textContent.toLowerCase()===sp){ if(tabs[i].getAttribute("aria-pressed")!=="true") tabs[i].click(); clearInterval(t); return; } } if(++n>50) clearInterval(t); },100); }
 document.querySelectorAll("#gpick .big").forEach(function(b){ b.onclick=function(){ sport=b.dataset.sport; var ok=false; try{ ok=sessionStorage.getItem("umpire-unlocked")==="1"; }catch(e){} if(ok){ open(sport); return; } $("gpick").hidden=true; $("gpw").hidden=false; $("gwho").textContent=(sport==="baseball"?"Baseball":"Softball")+" quiz. Enter the password."; $("gpass").focus(); }; });
 $("gback").onclick=function(){ $("gpw").hidden=true; $("gpick").hidden=false; $("gerr").textContent=""; $("gpass").value=""; };
 $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().toLowerCase()).then(function(h){ if(h===HASH){ try{ sessionStorage.setItem("umpire-unlocked","1"); }catch(e){} open(sport); } else { $("gerr").textContent="Wrong password. Try again."; $("gpass").select(); } }); };
@@ -316,6 +317,7 @@ function renderProgress(){
   var box=$("progview"), html='<h2 class="ph">Your progress</h2>';
   var tot={s:0,w:0};
   Object.keys(BANK).forEach(function(sp){
+    if(window.ONLY&&sp!==window.ONLY) return;
     var b=BANK[sp], all=b.rules.concat(b.nj), seen=0, right=0, wrong=0, att=0, wr=0, missed=[];
     all.forEach(function(q){
       var r=MEM[q.k]; if(!r||!r.s) return;
