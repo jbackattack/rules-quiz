@@ -113,6 +113,8 @@ body.single #tabs{display:none}
 .gate h1{font-size:2.4rem;margin-bottom:6px}.gate p{color:var(--muted);margin:0 0 22px}
 .gate .big{display:block;width:100%;font-family:var(--font-display);font-weight:700;font-size:1.7rem;letter-spacing:.05em;text-transform:uppercase;padding:18px;margin-bottom:12px;border:2px solid var(--accent);border-radius:12px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
 .gate .big:hover{filter:brightness(1.08)}
+.gate a.big{display:block;text-decoration:none;box-sizing:border-box}
+.gate .big.alt{background:transparent;color:var(--accent)}
 .gate input{font:inherit;font-size:1.2rem;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);margin-bottom:12px;text-align:center}
 .gate .link{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;margin-top:8px}
 .gate .err{color:var(--bad-line);min-height:1.4em;margin:0 0 8px}
@@ -124,7 +126,8 @@ body.single #tabs{display:none}
 <h1>Umpire Test Quiz</h1>
 <div id="gpick"><p>Choose your test</p>
 <button class="big" type="button" data-sport="baseball">Baseball</button>
-<button class="big" type="button" data-sport="softball">Softball</button></div>
+<button class="big" type="button" data-sport="softball">Softball</button>
+<a class="big alt" href="faq.html">FAQ</a></div>
 <form id="gpw" hidden><p id="gwho"></p>
 <label for="gpass" class="sr" style="position:absolute;left:-9999px">Password</label>
 <input id="gpass" type="password" autocomplete="off" placeholder="Password">
@@ -138,7 +141,7 @@ var HASH="b9d01f661c359c1c5b79788f80ddefb64f784b1a3b74951d9620d4993e751f25", spo
 document.body.classList.add("locked");
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
 function open(sp){ window.ONLY=sp; var h=document.querySelector(".top h1"); if(h) h.textContent=(sp==="baseball"?"Baseball":"Softball")+" quiz"; $("gate").hidden=true; document.body.classList.remove("locked"); document.body.classList.add("single"); var v=document.querySelector(".views"); if(v&&!$("vchg")){ var c=document.createElement("button"); c.id="vchg"; c.type="button"; c.className="vbtn"; c.textContent="Change sport"; c.onclick=function(){ location.reload(); }; v.appendChild(c); } var n=0,t=setInterval(function(){ var tabs=document.querySelectorAll("#tabs .tab"); for(var i=0;i<tabs.length;i++){ if(tabs[i].textContent.toLowerCase()===sp){ if(tabs[i].getAttribute("aria-pressed")!=="true") tabs[i].click(); clearInterval(t); return; } } if(++n>50) clearInterval(t); },100); }
-document.querySelectorAll("#gpick .big").forEach(function(b){ b.onclick=function(){ sport=b.dataset.sport; var ok=false; try{ ok=sessionStorage.getItem("umpire-unlocked")==="1"; }catch(e){} if(ok){ open(sport); return; } $("gpick").hidden=true; $("gpw").hidden=false; $("gwho").textContent=(sport==="baseball"?"Baseball":"Softball")+" quiz. Enter the password."; $("gpass").focus(); }; });
+document.querySelectorAll("#gpick .big[data-sport]").forEach(function(b){ b.onclick=function(){ sport=b.dataset.sport; var ok=false; try{ ok=sessionStorage.getItem("umpire-unlocked")==="1"; }catch(e){} if(ok){ open(sport); return; } $("gpick").hidden=true; $("gpw").hidden=false; $("gwho").textContent=(sport==="baseball"?"Baseball":"Softball")+" quiz. Enter the password."; $("gpass").focus(); }; });
 $("gback").onclick=function(){ $("gpw").hidden=true; $("gpick").hidden=false; $("gerr").textContent=""; $("gpass").value=""; };
 $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().toLowerCase()).then(function(h){ if(h===HASH){ try{ sessionStorage.setItem("umpire-unlocked","1"); }catch(e){} open(sport); } else { $("gerr").textContent="Wrong password. Try again."; $("gpass").select(); } }); };
 })();
@@ -161,7 +164,6 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
   <div id="progview"></div>
   <div id="list"></div>
   <div id="done"></div>
-  <p class="note">Each test is drawn from a larger question bank. Questions you have not seen, or have missed, come up first, and the page remembers this, and saves it to your account when you are signed in. Refreshing the page starts a new test. Baseball rules questions come from the 2025 NFHS Baseball Case Book and the NJ questions from the 2026 NJSIAA Baseball Presentation and study guide. Some softball questions come from the 2026 NFHS Softball Rules PowerPoint. Handbook answers (the NJSIAA Officials Handbook items) are inferred from the study guide wording, so check them against the handbook.</p>
 </div>
 <script src="config.js"></script>
 <script src="bank.js" onerror="void 0"></script>
