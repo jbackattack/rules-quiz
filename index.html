@@ -290,6 +290,7 @@ function srcPool(sport,arr){
   var f=arr.filter(function(q){return q.c===1;});
   return f.length?f:arr;
 }
+function active(b,sport){ return {rules:srcPool(sport,b.rules), nj:oldOn()?b.nj:b.nj.filter(function(q){return q.c===1;})}; }
 function newTest(sport,len,missedOnly){
   var b=BANK[sport], items=[];
   if(missedOnly){
@@ -304,7 +305,7 @@ function newTest(sport,len,missedOnly){
   tests[sport]={items:items,len:len,missed:!!missedOnly,counted:false};
 }
 function stats(){
-  var b=BANK[cur], all=b.rules.concat(b.nj), seen=0, miss=0;
+  var b=active(BANK[cur],cur), all=b.rules.concat(b.nj), seen=0, miss=0;
   all.forEach(function(q){var r=MEM[q.k]; if(r&&r.s){seen++; if(r.l===0) miss++;}});
   $("stats").textContent="Question bank: "+b.rules.length+" rules + "+b.nj.length+" NJ/handbook. Seen "+seen+" of "+all.length+". Still missed: "+miss+".";
   $("review").disabled=miss===0;
@@ -417,7 +418,7 @@ function renderProgress(){
   var tot={s:0,w:0};
   Object.keys(BANK).forEach(function(sp){
     if(window.ONLY&&sp!==window.ONLY) return;
-    var b=BANK[sp], all=b.rules.concat(b.nj), seen=0, right=0, wrong=0, att=0, wr=0, missed=[];
+    var b=active(BANK[sp],sp), all=b.rules.concat(b.nj), seen=0, right=0, wrong=0, att=0, wr=0, missed=[];
     all.forEach(function(q){
       var r=MEM[q.k]; if(!r||!r.s) return;
       seen++; att+=r.s; wr+=r.w; if(r.l===1) right++; else { wrong++; missed.push({q:q,r:r}); }
@@ -463,12 +464,12 @@ function setView(v){
 $("vquiz").onclick=function(){setView("quiz");};
 $("vprog").onclick=function(){setView("prog");};
 $("oldq").checked=oldOn();
-$("oldq").onchange=function(){ try{ localStorage.setItem("umpire-old",this.checked?"1":"0"); }catch(e){} newTest(cur,+$("len").value); renderList(); doSearch(); };
+$("oldq").onchange=function(){ try{ localStorage.setItem("umpire-old",this.checked?"1":"0"); }catch(e){} newTest(cur,+$("len").value); renderList(); doSearch(); stats(); };
 $("vsearch").onclick=function(){setView("search");};
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function doSearch(){
   var raw=$("sq").value.trim().toLowerCase(), terms=raw.split(/\s+/).filter(Boolean), res=$("sres");
-  var b=BANK[cur], all=srcPool(cur,b.rules).concat(b.nj);
+  var b=active(BANK[cur],cur), all=b.rules.concat(b.nj);
   if(!terms.length){ $("sinfo").textContent=all.length+" questions in the "+cur+" bank. Type to search."; res.innerHTML=""; return; }
   var hits=all.filter(function(q){ var h=(q.q+" "+q.o.join(" ")).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); });
   var RS=window.RULES&&window.RULES[cur]; var rh=RS?Object.keys(RS).map(function(k){return RS[k];}).filter(function(r){ var h=(r.cite+" "+r.stitle+" "+r.text).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); }):[];
