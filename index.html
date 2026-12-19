@@ -285,8 +285,8 @@ function prep(q,part){
   return {k:q.k,q:q.q,o:idx.map(function(i){return q.o[i]}),a:idx.indexOf(q.a),part:part,pick:-1};
 }
 function oldOn(){ try{ return localStorage.getItem("umpire-old")==="1"; }catch(e){ return false; } }
-function srcPool(sport,arr){ if(oldOn()) return arr; var f=arr.filter(function(q){return q.c===1;}); return f.length?f:arr; }
-  if(sport!=="softball"||oldOn()) return arr;
+function srcPool(sport,arr){
+  if(oldOn()) return arr;
   var f=arr.filter(function(q){return q.c===1;});
   return f.length?f:arr;
 }
@@ -530,7 +530,7 @@ boot();
     return n?bank:null;
   }
   function msg(t){ var l=document.getElementById("list"); if(l) l.innerHTML='<p class="note">'+t+'</p>'; }
-  function start(b){ var H=window.HIDE_IDS||[]; if(b&&H.length){ Object.keys(b).forEach(function(sp){ ["rules","nj"].forEach(function(pl){ b[sp][pl]=b[sp][pl].filter(function(x){ return H.indexOf(x.k)<0; }); }); }); } rulesP.then(function(){ start2(b); }); }
+  function start(b){ var H=window.HIDE_IDS||[]; if(b&&H.length){ Object.keys(b).forEach(function(sp){ ["rules","nj"].forEach(function(pl){ if(b[sp]&&b[sp][pl]) b[sp][pl]=b[sp][pl].filter(function(x){ return H.indexOf(x.k)<0; }); }); }); } rulesP.then(function(){ start2(b); }); }
   function start2(b){
     window.BANK=b||window.BANK||{baseball:{rules:[],nj:[]},softball:{rules:[],nj:[]}};
     var total=0; Object.keys(window.BANK).forEach(function(s){total+=window.BANK[s].rules.length+window.BANK[s].nj.length;});
