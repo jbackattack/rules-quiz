@@ -108,6 +108,7 @@ body[data-view="search"] .menu{display:none}
 .stats{font-size:.82rem;margin-bottom:6px}
 .ctl .btn{padding:6px 12px;font-size:.9rem}
 .ctl label{font-size:.9rem}
+.oldl{display:flex;gap:6px;align-items:center}
 .acct{font-size:.78rem}
 .pgnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 20px}
 .pgnav .btn{min-width:110px;padding:10px 14px}
@@ -189,6 +190,7 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
       <button class="btn pri" id="newtest" type="button">New test</button>
       <button class="btn" id="retake" type="button">Retake same questions</button>
       <button class="btn" id="review" type="button">Review missed</button>
+      <label class="oldl"><input type="checkbox" id="oldq"> Include older softball questions</label>
       <label>Length <select id="len"><option value="20" selected>20</option><option value="40">40</option><option value="60">60</option><option value="100">100</option></select></label>
     </div>
     <div class="stats" id="stats"></div>
@@ -281,6 +283,12 @@ function prep(q,part){
   if(!q.f) shuffle(idx);
   return {k:q.k,q:q.q,o:idx.map(function(i){return q.o[i]}),a:idx.indexOf(q.a),part:part,pick:-1};
 }
+function oldOn(){ try{ return localStorage.getItem("umpire-old")==="1"; }catch(e){ return false; } }
+function srcPool(sport,arr){
+  if(sport!=="softball"||oldOn()) return arr;
+  var f=arr.filter(function(q){return q.c===1;});
+  return f.length?f:arr;
+}
 function newTest(sport,len,missedOnly){
   var b=BANK[sport], items=[];
   if(missedOnly){
@@ -288,8 +296,8 @@ function newTest(sport,len,missedOnly){
     var mr=miss.filter(function(q){return b.rules.indexOf(q)>=0}), mn=miss.filter(function(q){return b.nj.indexOf(q)>=0});
     items=shuffle(mr.slice()).map(function(q){return prep(q,0)}).concat(shuffle(mn.slice()).map(function(q){return prep(q,1)}));
   } else {
-    var nj=Math.min(b.nj.length,Math.max(1,Math.round(len/6))), nr=Math.min(b.rules.length,len-nj);
-    items=pick(b.rules,nr).map(function(q){return prep(q,0)}).concat(pick(b.nj,nj).map(function(q){return prep(q,1)}));
+    var rp=srcPool(sport,b.rules), nj=Math.min(b.nj.length,Math.max(1,Math.round(len/6))), nr=Math.min(rp.length,len-nj);
+    items=pick(rp,nr).map(function(q){return prep(q,0)}).concat(pick(b.nj,nj).map(function(q){return prep(q,1)}));
   }
   shuffle(items);
   tests[sport]={items:items,len:len,missed:!!missedOnly,counted:false};
@@ -441,11 +449,13 @@ function setView(v){
 }
 $("vquiz").onclick=function(){setView("quiz");};
 $("vprog").onclick=function(){setView("prog");};
+$("oldq").checked=oldOn();
+$("oldq").onchange=function(){ try{ localStorage.setItem("umpire-old",this.checked?"1":"0"); }catch(e){} newTest(cur,+$("len").value); renderList(); doSearch(); };
 $("vsearch").onclick=function(){setView("search");};
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function doSearch(){
   var raw=$("sq").value.trim().toLowerCase(), terms=raw.split(/\s+/).filter(Boolean), res=$("sres");
-  var b=BANK[cur], all=b.rules.concat(b.nj);
+  var b=BANK[cur], all=srcPool(cur,b.rules).concat(b.nj);
   if(!terms.length){ $("sinfo").textContent=all.length+" questions in the "+cur+" bank. Type to search."; res.innerHTML=""; return; }
   var hits=all.filter(function(q){ var h=(q.q+" "+q.o.join(" ")).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); });
   $("sinfo").textContent=hits.length+(hits.length===1?" match":" matches")+(hits.length>40?" (showing first 40)":"");
@@ -518,7 +528,7 @@ boot();
   function merge(a,b){
     Object.keys(b).forEach(function(sp){
       var t=a[sp]=a[sp]||{rules:[],nj:[]};
-      ["rules","nj"].forEach(function(pl){ var seen={}; t[pl].forEach(function(x){seen[x.k]=1;}); b[sp][pl].forEach(function(x){ if(!seen[x.k]) t[pl].push(x); }); });
+      ["rules","nj"].forEach(function(pl){ var seen={}; t[pl].forEach(function(x){seen[x.k]=1;}); b[sp][pl].forEach(function(x){ if(!seen[x.k]){ x.c=1; t[pl].push(x); } }); });
     });
     return a;
   }
