@@ -56,6 +56,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .opt:disabled{cursor:default;opacity:1}
 .opt.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-fg)}
 .opt.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-fg)}
+.rtbox{margin-top:10px;font-size:.88rem;border-top:1px solid #8884;padding-top:8px}.rtbox summary{cursor:pointer;font-weight:600}.rt{margin:8px 0}.sr.rule{border-left:4px solid #5b7fb0;padding-left:8px}.rtx{font-size:.9rem;margin-top:4px}
 .fb{margin-top:10px;font-weight:600;font-size:.95rem}
 .fb.ok{color:var(--ok-fg)} .fb.bad{color:var(--bad-fg)}
 .done{margin-top:24px;padding:16px;border:1.5px solid var(--accent);background:var(--surface)}
@@ -333,6 +334,15 @@ function updateScore(){
   }
   stats();
 }
+function ruleFor(q){
+  var R=window.RULES; if(!R) return null;
+  var m=/\((?:Rule )?(\d+-\d+(?:-\d+)?)[^()]*\)\s*$/.exec(q.q||""); if(!m) return null;
+  var p=m[1].split("-"), k=p.slice(0,3).join("-");
+  if(R[k]) return [R[k]];
+  var kids=Object.keys(R).filter(function(c){return c.indexOf(k+"-")===0;}).map(function(c){return R[c];});
+  return kids.length?kids.slice(0,6):null;
+}
+function ruleHTML(arr){ return arr.map(function(r){ return '<div class="rt"><b>Rule '+r.cite+'</b> '+esc(r.stitle||"")+'<div>'+esc(r.text).replace(/\n/g,"<br>")+'</div></div>'; }).join(""); }
 function paint(card,q){
   var btns=card.querySelectorAll(".opt"), fb=card.querySelector(".fb"), done=q.pick>=0;
   btns.forEach(function(b,j){
@@ -343,7 +353,9 @@ function paint(card,q){
     var right=q.pick===q.a;
     fb.className="fb "+(right?"ok":"bad");
     fb.textContent=right?"Correct.":"Not quite. The answer is "+L[q.a].toUpperCase()+": "+q.o[q.a];
-  } else { fb.className="fb"; fb.textContent=""; }
+    var rr=ruleFor(q), old=card.querySelector(".rtbox"); if(old) old.remove();
+    if(rr){ var d=document.createElement("details"); d.className="rtbox"; d.innerHTML="<summary>Rule text from the 2027 slides</summary>"+ruleHTML(rr); card.appendChild(d); }
+  } else { fb.className="fb"; fb.textContent=""; var o2=card.querySelector(".rtbox"); if(o2) o2.remove(); }
 }
 function renderList(){
   var list=$("list"); list.innerHTML="";
@@ -458,10 +470,12 @@ function doSearch(){
   var b=BANK[cur], all=srcPool(cur,b.rules).concat(b.nj);
   if(!terms.length){ $("sinfo").textContent=all.length+" questions in the "+cur+" bank. Type to search."; res.innerHTML=""; return; }
   var hits=all.filter(function(q){ var h=(q.q+" "+q.o.join(" ")).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); });
-  $("sinfo").textContent=hits.length+(hits.length===1?" match":" matches")+(hits.length>40?" (showing first 40)":"");
+  var rh=(cur==="softball"&&window.RULES)?Object.keys(window.RULES).map(function(k){return window.RULES[k];}).filter(function(r){ var h=(r.cite+" "+r.stitle+" "+r.text).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); }):[];
+  $("sinfo").textContent=(rh.length?rh.length+(rh.length===1?" rule, ":" rules, "):"")+hits.length+(hits.length===1?" question match":" question matches")+(hits.length>40?" (showing first 40)":"");
   var re=new RegExp("("+terms.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")","ig");
   function hl(t){ return esc(t).replace(re,"<mark>$1</mark>"); }
-  res.innerHTML=hits.slice(0,40).map(function(q){
+  var rhtml=rh.slice(0,25).map(function(r){ return '<div class="sr rule"><div><b>Rule '+r.cite+'</b> '+hl(r.stitle||"")+'</div><div class="rtx">'+hl(r.text).replace(/\n/g,"<br>")+'</div></div>'; }).join("");
+  res.innerHTML=rhtml+hits.slice(0,40).map(function(q){
     return '<div class="sr"><div>'+hl(q.q)+'</div><div class="sa">Answer: '+hl(q.o[q.a])+'</div><div class="so">'+q.o.filter(function(_,i){return i!==q.a;}).map(hl).join(" &middot; ")+'</div></div>';
   }).join("");
   res.scrollTop=0;
@@ -485,6 +499,7 @@ boot();
    Order: Google Sheet (see config.js) -> last copy saved on this device -> bank.js next to this page. */
 (function(){
   var CK="umpire-bank-v1";
+  var rulesP=fetch("rules.json").then(function(r){return r.ok?r.json():[];}).then(function(a){ var m={}; a.forEach(function(r){m[r.cite]=r;}); window.RULES=m; }).catch(function(){});
   function parseCSV(t){
     var rows=[],r=[],f="",q=false,i,c;
     for(i=0;i<t.length;i++){ c=t[i];
@@ -513,7 +528,8 @@ boot();
     return n?bank:null;
   }
   function msg(t){ var l=document.getElementById("list"); if(l) l.innerHTML='<p class="note">'+t+'</p>'; }
-  function start(b){
+  function start(b){ rulesP.then(function(){ start2(b); }); }
+  function start2(b){
     window.BANK=b||window.BANK||{baseball:{rules:[],nj:[]},softball:{rules:[],nj:[]}};
     var total=0; Object.keys(window.BANK).forEach(function(s){total+=window.BANK[s].rules.length+window.BANK[s].nj.length;});
     var sc=document.createElement("script"); sc.textContent=document.getElementById("app").textContent; document.body.appendChild(sc);
