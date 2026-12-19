@@ -297,8 +297,8 @@ function newTest(sport,len,missedOnly){
     var mr=miss.filter(function(q){return b.rules.indexOf(q)>=0}), mn=miss.filter(function(q){return b.nj.indexOf(q)>=0});
     items=shuffle(mr.slice()).map(function(q){return prep(q,0)}).concat(shuffle(mn.slice()).map(function(q){return prep(q,1)}));
   } else {
-    var rp=srcPool(sport,b.rules), nj=Math.min(b.nj.length,Math.max(1,Math.round(len/6))), nr=Math.min(rp.length,len-nj);
-    items=pick(rp,nr).map(function(q){return prep(q,0)}).concat(pick(b.nj,nj).map(function(q){return prep(q,1)}));
+    var rp=srcPool(sport,b.rules), jp=oldOn()?b.nj:b.nj.filter(function(q){return q.c===1;}), nj=Math.min(jp.length,Math.max(1,Math.round(len/6))), nr=Math.min(rp.length,len-nj);
+    items=pick(rp,nr).map(function(q){return prep(q,0)}).concat(pick(jp,nj).map(function(q){return prep(q,1)}));
   }
   shuffle(items);
   tests[sport]={items:items,len:len,missed:!!missedOnly,counted:false};
