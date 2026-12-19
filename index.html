@@ -335,11 +335,12 @@ function updateScore(){
   stats();
 }
 function ruleFor(q){
-  var R=window.RULES; if(!R) return null;
-  var m=/\((?:Rule )?(\d+-\d+(?:-\d+)?)[^()]*\)\s*$/.exec(q.q||""); if(!m) return null;
-  var p=m[1].split("-"), k=p.slice(0,3).join("-");
+  var R=window.RULES&&window.RULES[cur]; if(!R) return null;
+  var m=/\((?:Rule |NFHS )?(\d+-\d+(?:-\d+)?[a-z]?)[^()]*\)\s*$/.exec(q.q||""); if(!m) return null;
+  var c=m[1], k=(/^(\d+-\d+-\d+)/.exec(c)||[])[1]||c;
+  if(R[c]) return [R[c]];
   if(R[k]) return [R[k]];
-  var kids=Object.keys(R).filter(function(c){return c.indexOf(k+"-")===0;}).map(function(c){return R[c];});
+  var kids=Object.keys(R).filter(function(x){return x.indexOf(k+"-")===0;}).map(function(x){return R[x];});
   return kids.length?kids.slice(0,6):null;
 }
 function ruleHTML(arr){ return arr.map(function(r){ return '<div class="rt"><b>Rule '+r.cite+'</b> '+esc(r.stitle||"")+'<div>'+esc(r.text).replace(/\n/g,"<br>")+'</div></div>'; }).join(""); }
@@ -470,7 +471,7 @@ function doSearch(){
   var b=BANK[cur], all=srcPool(cur,b.rules).concat(b.nj);
   if(!terms.length){ $("sinfo").textContent=all.length+" questions in the "+cur+" bank. Type to search."; res.innerHTML=""; return; }
   var hits=all.filter(function(q){ var h=(q.q+" "+q.o.join(" ")).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); });
-  var rh=(cur==="softball"&&window.RULES)?Object.keys(window.RULES).map(function(k){return window.RULES[k];}).filter(function(r){ var h=(r.cite+" "+r.stitle+" "+r.text).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); }):[];
+  var RS=window.RULES&&window.RULES[cur]; var rh=RS?Object.keys(RS).map(function(k){return RS[k];}).filter(function(r){ var h=(r.cite+" "+r.stitle+" "+r.text).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); }):[];
   $("sinfo").textContent=(rh.length?rh.length+(rh.length===1?" rule, ":" rules, "):"")+hits.length+(hits.length===1?" question match":" question matches")+(hits.length>40?" (showing first 40)":"");
   var re=new RegExp("("+terms.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")","ig");
   function hl(t){ return esc(t).replace(re,"<mark>$1</mark>"); }
@@ -499,7 +500,8 @@ boot();
    Order: Google Sheet (see config.js) -> last copy saved on this device -> bank.js next to this page. */
 (function(){
   var CK="umpire-bank-v1";
-  var rulesP=fetch("rules.json").then(function(r){return r.ok?r.json():[];}).then(function(a){ var m={}; a.forEach(function(r){m[r.cite]=r;}); window.RULES=m; }).catch(function(){});
+  function loadRules(f){ return fetch(f).then(function(r){return r.ok?r.json():[];}).then(function(a){ var m={}; a.forEach(function(r){m[r.cite]=r;}); return m; }).catch(function(){return {};}); }
+  var rulesP=Promise.all([loadRules("rules.json"),loadRules("rules_baseball.json")]).then(function(x){ window.RULES={softball:x[0],baseball:x[1]}; });
   function parseCSV(t){
     var rows=[],r=[],f="",q=false,i,c;
     for(i=0;i<t.length;i++){ c=t[i];
