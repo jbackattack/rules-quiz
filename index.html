@@ -74,7 +74,19 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .vbtn{font:inherit;font-size:.9rem;padding:5px 12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .vbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--hover);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 body[data-view="prog"] .score,body[data-view="prog"] .ctl,body[data-view="prog"] .stats,body[data-view="prog"] #list,body[data-view="prog"] #done,body[data-view="prog"] .tabs{display:none}
+body[data-view="search"] .score,body[data-view="search"] .ctl,body[data-view="search"] .stats,body[data-view="search"] #list,body[data-view="search"] #done,body[data-view="search"] .tabs{display:none}
 body:not([data-view="prog"]) #progview{display:none}
+body:not([data-view="search"]) #searchview{display:none}
+body[data-view="search"] .menu{display:none}
+#searchview{flex:1;min-height:0;display:flex;flex-direction:column}
+#sq{font:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg)}
+#sq:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sinfo{color:var(--muted);font-size:.85rem;margin:6px 0}
+#sres{flex:1;min-height:0;overflow:auto;padding-bottom:24px}
+.sr{background:var(--surface);border:1px solid var(--line);padding:10px 12px;margin-bottom:8px;font-size:.95rem}
+.sr .sa{color:var(--ok-fg);font-weight:600;margin-top:4px}
+.sr .so{color:var(--muted);margin-top:2px}
+.sr mark{background:var(--ok-bg);color:inherit}
 .ph{font-family:var(--font-display);font-size:1.5rem;margin:18px 0 8px}
 .ps{background:var(--surface);border:1px solid var(--line);padding:14px 16px;margin-bottom:14px}
 .ps h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px;font-size:1.2rem}
@@ -169,7 +181,7 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
 <div class="wrap">
   <div class="top">
     <h1>Umpire Rule Quiz</h1>
-    <div class="views" id="viewsrow"><button class="vbtn" id="vquiz" type="button" aria-pressed="true">Quiz</button><button class="vbtn" id="vprog" type="button" aria-pressed="false">My progress</button></div>
+    <div class="views" id="viewsrow"><button class="vbtn" id="vquiz" type="button" aria-pressed="true">Quiz</button><button class="vbtn" id="vsearch" type="button" aria-pressed="false">Search</button><button class="vbtn" id="vprog" type="button" aria-pressed="false">My progress</button></div>
     <div class="tabs" id="tabs"></div>
     <details class="menu"><summary>Options</summary>
     <div class="acct" id="acct"><span id="acctmsg">Checking sign-in…</span></div>
@@ -177,12 +189,13 @@ $("gpw").onsubmit=function(e){ e.preventDefault(); sha($("gpass").value.trim().t
       <button class="btn pri" id="newtest" type="button">New test</button>
       <button class="btn" id="retake" type="button">Retake same questions</button>
       <button class="btn" id="review" type="button">Review missed</button>
-      <label>Length <select id="len"><option value="20">20</option><option value="40">40</option><option value="60" selected>60</option><option value="100">100</option></select></label>
+      <label>Length <select id="len"><option value="20" selected>20</option><option value="40">40</option><option value="60">60</option><option value="100">100</option></select></label>
     </div>
     <div class="stats" id="stats"></div>
     </details>
   </div>
     <div class="score sticky"><span><b id="correct">0</b> correct of <b id="answered">0</b> answered</span><div class="bar"><i id="fill"></i></div><span id="total"></span></div>
+  <div id="searchview"><input id="sq" type="search" placeholder="Search questions and answers" autocomplete="off" aria-label="Search questions"><div id="sinfo" class="sinfo"></div><div id="sres"></div></div>
   <div id="progview"></div>
   <div id="list"></div>
   <div id="done"></div>
@@ -422,11 +435,28 @@ function setView(v){
   document.body.dataset.view=v;
   $("vquiz").setAttribute("aria-pressed",String(v==="quiz"));
   $("vprog").setAttribute("aria-pressed",String(v==="prog"));
-  if(v==="prog") renderProgress(); else stats();
+  $("vsearch").setAttribute("aria-pressed",String(v==="search"));
+  if(v==="prog") renderProgress(); else if(v==="search"){ doSearch(); $("sq").focus(); } else stats();
   window.scrollTo(0,0);
 }
 $("vquiz").onclick=function(){setView("quiz");};
 $("vprog").onclick=function(){setView("prog");};
+$("vsearch").onclick=function(){setView("search");};
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function doSearch(){
+  var raw=$("sq").value.trim().toLowerCase(), terms=raw.split(/\s+/).filter(Boolean), res=$("sres");
+  var b=BANK[cur], all=b.rules.concat(b.nj);
+  if(!terms.length){ $("sinfo").textContent=all.length+" questions in the "+cur+" bank. Type to search."; res.innerHTML=""; return; }
+  var hits=all.filter(function(q){ var h=(q.q+" "+q.o.join(" ")).toLowerCase(); return terms.every(function(t){return h.indexOf(t)>=0;}); });
+  $("sinfo").textContent=hits.length+(hits.length===1?" match":" matches")+(hits.length>40?" (showing first 40)":"");
+  var re=new RegExp("("+terms.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")","ig");
+  function hl(t){ return esc(t).replace(re,"<mark>$1</mark>"); }
+  res.innerHTML=hits.slice(0,40).map(function(q){
+    return '<div class="sr"><div>'+hl(q.q)+'</div><div class="sa">Answer: '+hl(q.o[q.a])+'</div><div class="so">'+q.o.filter(function(_,i){return i!==q.a;}).map(hl).join(" &middot; ")+'</div></div>';
+  }).join("");
+  res.scrollTop=0;
+}
+$("sq").addEventListener("input",doSearch);
 document.body.dataset.view="quiz";
 $("newtest").onclick=function(){ newTest(cur,+$("len").value); renderList(); window.scrollTo(0,0); };
 $("review").onclick=function(){ newTest(cur,+$("len").value,true); renderList(); window.scrollTo(0,0); };
@@ -437,7 +467,7 @@ $("retake").onclick=function(){
   T.items=T.items.map(function(q){ return prep(by[q.k],q.part); }); T.pos=0;
   renderList(); window.scrollTo(0,0);
 };
-newTest(cur,60); renderTabs(); renderList();
+newTest(cur,20); renderTabs(); renderList();
 boot();
 </script>
 <script>
